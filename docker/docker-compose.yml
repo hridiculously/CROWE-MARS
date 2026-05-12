@@ -1,0 +1,36 @@
+# Single-service compose for self-hosting. Run from repo root:
+#   cp config.example.yaml config.yaml
+#   export MARS_SESSION_SECRET=$(openssl rand -hex 32)
+#   docker compose -f docker/docker-compose.yml up -d
+
+services:
+  mars:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: mars:0.1.0
+    container_name: mars
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - MARS_SESSION_SECRET=${MARS_SESSION_SECRET}
+      - MARS_CONFIG=/app/config.yaml
+      - MARS_DATABASE_URL=sqlite:////app/data/mars.db
+      - MARS_LOG_JSON=true
+    volumes:
+      - ../config.yaml:/app/config.yaml:ro
+      - mars_db:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health',timeout=3).status==200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  mars_db:

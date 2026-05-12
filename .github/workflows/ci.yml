@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint + type-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install system libs for PyICU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libicu-dev pkg-config
+
+      - name: Install package + dev deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,cloud]"
+
+      - name: ruff check
+        run: ruff check .
+
+      - name: ruff format --check
+        run: ruff format --check .
+
+      - name: mypy
+        run: mypy mars
+
+  test:
+    name: Test (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Install system libs for PyICU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libicu-dev pkg-config libpango-1.0-0 libpangoft2-1.0-0
+
+      - name: Install package + dev deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,cloud]"
+
+      - name: pytest (fast suite + coverage)
+        run: pytest -m "not slow and not e2e" --cov=mars --cov-report=xml --cov-report=term-missing
+
+      - name: Upload coverage
+        if: matrix.python == '3.11'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+
+  local-mode-smoke:
+    name: Local-mode integration smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install system libs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libicu-dev pkg-config libpango-1.0-0 libpangoft2-1.0-0
+
+      - name: Install package (no local model deps in Phase 1)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run Phase 1 acceptance smoke
+        env:
+          MARS_SESSION_SECRET: ci-only-not-secret-please-rotate-aaaaaaaaaaaaaaaa
+        run: |
+          cp config.example.yaml config.yaml
+          alembic upgrade head
+          # Use the frozen fixture as our "SDN snapshot" instead of hitting the live URL.
+          MARS_OFAC_FIXTURE=tests/fixtures/ofac_sdn_snapshot.xml \
+            mars refresh-sanctions --from-fixture
+          mars users add ci-analyst --password ci-password-not-secret
+          mars screen --name "Test Subject" --country US --as ci-analyst --format json > /tmp/result.json
+          mars audit verify
+          test -s /tmp/result.json

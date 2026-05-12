@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Synthetic OFAC SDN fixture for MARS unit/integration tests.
+  Format: legacy sdn.xml shape (well-documented, easy to hand-author).
+  None of these UIDs or persons are real designations.
+-->
+<sdnList xmlns="http://tempuri.org/sdnList.xsd">
+  <publshInformation>
+    <Publish_Date>2026-05-12</Publish_Date>
+    <Record_Count>3</Record_Count>
+  </publshInformation>
+  <sdnEntry>
+    <uid>900001</uid>
+    <firstName>Ivan</firstName>
+    <lastName>Testov</lastName>
+    <sdnType>Individual</sdnType>
+    <programList>
+      <program>UKRAINE-EO13662</program>
+    </programList>
+    <akaList>
+      <aka>
+        <uid>900101</uid>
+        <type>a.k.a.</type>
+        <category>strong</category>
+        <firstName>Ivan</firstName>
+        <lastName>Testov</lastName>
+      </aka>
+      <aka>
+        <uid>900102</uid>
+        <type>a.k.a.</type>
+        <category>strong</category>
+        <firstName>Vanya</firstName>
+        <lastName>Testov</lastName>
+      </aka>
+    </akaList>
+    <dateOfBirthList>
+      <dateOfBirthItem>
+        <uid>900201</uid>
+        <dateOfBirth>15 Apr 1956</dateOfBirth>
+        <mainEntry>true</mainEntry>
+      </dateOfBirthItem>
+    </dateOfBirthList>
+    <nationalityList>
+      <nationality>
+        <uid>900301</uid>
+        <country>Russia</country>
+        <mainEntry>true</mainEntry>
+      </nationality>
+    </nationalityList>
+    <idList>
+      <id>
+        <uid>900401</uid>
+        <idType>Passport</idType>
+        <idNumber>P0000001</idNumber>
+        <idCountry>Russia</idCountry>
+      </id>
+    </idList>
+    <addressList>
+      <address>
+        <uid>900501</uid>
+        <address1>1 Test Street</address1>
+        <city>Moscow</city>
+        <country>Russia</country>
+      </address>
+    </addressList>
+  </sdnEntry>
+  <sdnEntry>
+    <uid>900002</uid>
+    <firstName>Juan</firstName>
+    <lastName>Garcia</lastName>
+    <sdnType>Individual</sdnType>
+    <programList>
+      <program>SDNT</program>
+    </programList>
+    <akaList>
+      <aka>
+        <uid>900103</uid>
+        <type>a.k.a.</type>
+        <category>weak</category>
+        <firstName>J.</firstName>
+        <lastName>Garcia</lastName>
+      </aka>
+    </akaList>
+    <dateOfBirthList>
+      <dateOfBirthItem>
+        <uid>900202</uid>
+        <dateOfBirth>12 Aug 1981</dateOfBirth>
+        <mainEntry>true</mainEntry>
+      </dateOfBirthItem>
+    </dateOfBirthList>
+    <nationalityList>
+      <nationality>
+        <uid>900302</uid>
+        <country>Spain</country>
+        <mainEntry>true</mainEntry>
+      </nationality>
+    </nationalityList>
+  </sdnEntry>
+  <sdnEntry>
+    <uid>900003</uid>
+    <firstName></firstName>
+    <lastName>FICTIONAL HOLDINGS LTD</lastName>
+    <sdnType>Entity</sdnType>
+    <programList>
+      <program>SDNTK</program>
+    </programList>
+    <akaList>
+      <aka>
+        <uid>900104</uid>
+        <type>f.k.a.</type>
+        <category>strong</category>
+        <firstName></firstName>
+        <lastName>Fictional Holdings</lastName>
+      </aka>
+    </akaList>
+    <addressList>
+      <address>
+        <uid>900502</uid>
+        <city>George Town</city>
+        <country>Cayman Islands</country>
+      </address>
+    </addressList>
+  </sdnEntry>
+</sdnList>

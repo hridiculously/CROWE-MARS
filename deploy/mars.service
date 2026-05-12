@@ -1,0 +1,27 @@
+[Unit]
+Description=MARS — Multilingual Adverse Risk Scanner
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mars
+Group=mars
+WorkingDirectory=/opt/mars
+EnvironmentFile=/etc/mars/mars.env
+# Required: MARS_SESSION_SECRET (>=32 chars), MARS_CONFIG, MARS_DATABASE_URL
+ExecStartPre=/opt/mars/.venv/bin/alembic upgrade head
+ExecStart=/opt/mars/.venv/bin/mars serve --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5s
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/mars
+StateDirectory=mars
+LogsDirectory=mars
+
+[Install]
+WantedBy=multi-user.target

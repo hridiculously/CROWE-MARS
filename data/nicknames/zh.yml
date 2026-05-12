@@ -1,0 +1,12 @@
+# Mandarin / pinyin variant transliterations (seed).
+# Pinyin syllable variants between mainland (PRC) and Wade-Giles / Taiwan styles.
+li:       [lee]
+zhang:    [chang]
+wang:     [wong]
+liu:      [lau]
+chen:     [chan]
+yang:     [young]
+huang:    [hwang, wong]
+zhao:     [chao]
+xie:      [hsieh]
+xu:       [hsu, shu]

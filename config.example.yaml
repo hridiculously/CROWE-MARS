@@ -1,0 +1,86 @@
+# MARS configuration. Copy to config.yaml and edit. All values shown are defaults.
+# Pydantic validates this on startup; bad values fast-fail with a precise error.
+
+llm:
+  # backend: local | openai | anthropic
+  # If `backend: openai` set env var OPENAI_API_KEY. If `anthropic`, ANTHROPIC_API_KEY.
+  # If no key is found at startup, MARS auto-falls back to local mode and logs an INFO line.
+  backend: local
+  openai_model: gpt-4o-mini
+  anthropic_model: claude-haiku-4-5
+  local_ner_model_path: /models/xlm-roberta-ner-hrl-int8
+  local_indic_ner_model_path: /models/indic-ner
+  local_translate_model_path: /models/nllb-200-distilled-int8
+
+buckets:
+  high_min: 0.85            # >= this -> High
+  medium_min: 0.60          # >= this -> Medium
+  low_min: 0.30             # >= this -> Low; below this is dropped
+
+weights:                     # signal weights for the score; must sum to 1.0
+  name_similarity: 0.40
+  phonetic: 0.10
+  dob_match: 0.20
+  country_or_company_overlap: 0.15
+  source_tier: 0.10
+  recency: 0.05
+
+languages: [en, es, ru, ar, hi, zh]
+
+sanctions:
+  # OFAC SDN Advanced XML. URL verified live 2026-05-12.
+  # Treasury announced the namespace/URL migration in May 2024 (technical-announcement
+  # on home.treasury.gov). The legacy www.treasury.gov URL 302-redirects to the new
+  # host below. Schema namespace:
+  #   https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/ADVANCED_XML
+  # Schema Version="3"; XSD at .../exports/ADVANCED_XML.xsd
+  ofac_sdn_url: https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN_ADVANCED.XML
+  refresh_cron: "0 6 * * *"          # daily at 06:00 server time
+  delta_alert_threshold: 50          # UI banner if >N changes since last review
+  http_timeout_seconds: 180          # current file is ~124 MB
+
+news:
+  # Phase 2.0 task: verify GDELT DOC 2.0 endpoint and Google News RSS pattern.
+  gdelt_doc_url: https://CHANGE_ME_PHASE_2/api/v2/doc/doc
+  google_news_rss_template: https://CHANGE_ME_PHASE_2/rss/search?q={q}&hl={hl}&gl={gl}&ceid={ceid}
+  http:
+    user_agent: "MARS/0.1 (+https://github.com/hridiculously/mars)"
+    per_host_concurrency: 4
+    timeout_seconds: 20
+    respect_robots_txt: true
+  cache_ttl_seconds: 3600
+
+rss_feeds:                   # per-language feed list; each feed has a tier (1=regulator/court, 2=mainstream, 3=local/blog)
+  en: []
+  es: []
+  ru: []
+  ar: []
+  hi: []
+  zh: []
+
+storage:
+  database_url: "sqlite:///./mars.db"
+  full_text_archive: true             # store the full article body for offline audit reproducibility
+  article_retention_days: null        # null = keep forever
+
+audit:
+  chain_strict: true                  # refuse to write if the chain is broken; CLI tool can repair
+  include_code_version: true
+  include_model_versions: true
+
+ui:
+  show_compliance_footer: true
+  session_idle_timeout_minutes: 30
+  session_secret_env: MARS_SESSION_SECRET   # set MARS_SESSION_SECRET in env; must be >=32 chars
+
+ner:
+  chunk_chars: 3000
+  chunk_overlap_chars: 200
+
+snippet:
+  context_sentences: 1                # sentences of context on each side of the match
+  max_chars: 500
+
+scoring:
+  recency_half_life_days: 180         # exponential decay
+  source_tier_values: {1: 1.0, 2: 0.7, 3: 0.4}

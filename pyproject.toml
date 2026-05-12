@@ -1,0 +1,159 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mars"
+version = "0.1.0"
+description = "Multilingual Adverse Risk Scanner — self-hosted KYC/AML screening for OFAC SDN + multilingual adverse media."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "MARS contributors" }]
+keywords = ["kyc", "aml", "sanctions", "ofac", "compliance", "adverse-media"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Security",
+]
+
+# Phase 1 essentials. Phase 2 local-model deps live in [project.optional-dependencies].local.
+dependencies = [
+    # Web framework + templating
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.12",          # form parsing for login
+
+    # Data + persistence
+    "sqlmodel>=0.0.22",
+    "alembic>=1.13",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+
+    # Async HTTP + scheduling
+    "httpx[http2]>=0.27",
+    "apscheduler>=3.10",
+
+    # Auth + sessions
+    "argon2-cffi>=23.1",
+    "itsdangerous>=2.2",                  # signed session cookies (used by Starlette)
+
+    # CLI + logging + yaml
+    "typer>=0.13",
+    "rich>=13.9",
+    "structlog>=24.4",
+    "pyyaml>=6.0",
+
+    # Matching / normalisation (Phase 1 hot path)
+    "rapidfuzz>=3.10",
+    "jellyfish>=1.1",
+    "normality>=2.5",                     # alephdata/normality
+    "PyICU>=2.13",                        # cross-script transliteration; needs libicu-dev
+
+    # Export (PDF used in Phase 3, listed here so the case template renders)
+    "weasyprint>=63.0",
+]
+
+[project.optional-dependencies]
+cloud = [
+    "openai>=1.54",
+    "anthropic>=0.39",
+]
+local = [
+    # Heavyweight; only installed when local LLM mode is wanted.
+    "onnxruntime>=1.19",
+    "ctranslate2>=4.4",
+    "transformers>=4.45",                 # tokenizer only, not the runtime
+    "sentencepiece>=0.2",
+]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "respx>=0.21",                        # httpx mocking
+    "ruff>=0.7",
+    "mypy>=1.13",
+    "pre-commit>=4.0",
+    "types-pyyaml",
+]
+e2e = [
+    "playwright>=1.48",
+]
+
+[project.scripts]
+mars = "mars.cli.main:app"
+
+[project.urls]
+Homepage = "https://github.com/hridiculously/mars"
+Documentation = "https://github.com/hridiculously/mars/tree/main/docs"
+Issues = "https://github.com/hridiculously/mars/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mars"]
+
+# -------------------- Tooling --------------------
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # bugbear
+    "UP",   # pyupgrade
+    "SIM",  # simplify
+    "C4",   # comprehensions
+    "PL",   # pylint subset
+    "RUF",  # ruff-native
+]
+ignore = [
+    "PLR0913",  # too many args (we have wide function signatures by design)
+    "PLR2004",  # magic values (thresholds, weights, etc. are config-driven)
+    "E501",     # long lines (handled by formatter)
+]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+warn_return_any = true
+show_error_codes = true
+plugins = ["pydantic.mypy"]
+exclude = ["^alembic/versions/", "^tests/"]
+
+[[tool.mypy.overrides]]
+module = ["icu.*", "jellyfish.*", "normality.*", "weasyprint.*", "ctranslate2.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra --strict-markers --strict-config"
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "integration: requires external services or downloaded fixtures",
+    "e2e: end-to-end browser test",
+    "slow: slow tests, opt-in",
+]
+
+[tool.coverage.run]
+source = ["mars"]
+branch = true
+omit = ["mars/ui/*", "mars/api/*", "mars/cli/*"]   # coverage gate per plan applies to matching/screening/audit
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+fail_under = 70
