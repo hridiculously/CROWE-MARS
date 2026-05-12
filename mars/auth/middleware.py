@@ -11,6 +11,7 @@ Two helpers are exported:
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlmodel import Session
@@ -50,9 +51,9 @@ def install_session_middleware(app) -> None:  # type: ignore[no-untyped-def]
     )
 
 
-def _get_db_session() -> Session:  # pragma: no cover  — pure plumbing
+def _get_db_session() -> Iterator[Session]:  # pragma: no cover  — pure plumbing
     with Session(get_engine()) as s:
-        yield s  # type: ignore[misc]
+        yield s
 
 
 def require_user(

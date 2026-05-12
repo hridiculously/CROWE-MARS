@@ -10,7 +10,7 @@ import uvicorn
 
 
 def run(
-    host: str = typer.Option("0.0.0.0", "--host"),  # noqa: S104 — intentional for container deploy
+    host: str = typer.Option("0.0.0.0", "--host"),
     port: int = typer.Option(8000, "--port"),
     reload: bool = typer.Option(False, "--reload", help="Auto-reload on code changes (dev only)."),
 ) -> None:

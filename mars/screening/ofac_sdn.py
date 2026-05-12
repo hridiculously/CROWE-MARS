@@ -12,12 +12,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from datetime import UTC, datetime
 from datetime import date as date_type
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import httpx
+from sqlalchemy import desc as sa_desc
 from sqlmodel import Session, select
 
 from mars.config import get_settings
@@ -33,7 +34,7 @@ log = get_logger(__name__)
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class OFACSDN(SanctionsList):
@@ -78,7 +79,7 @@ class OFACSDN(SanctionsList):
         prev_snapshot = session.exec(
             select(SanctionsSnapshot)
             .where(SanctionsSnapshot.list_name == self.name)
-            .order_by(SanctionsSnapshot.id.desc())  # type: ignore[union-attr]
+            .order_by(sa_desc(SanctionsSnapshot.id))  # type: ignore[arg-type]
         ).first()
         prev_uids: dict[str, str] = {}
         if prev_snapshot is not None:
@@ -177,7 +178,7 @@ class OFACSDN(SanctionsList):
         snapshot = session.exec(
             select(SanctionsSnapshot)
             .where(SanctionsSnapshot.list_name == self.name)
-            .order_by(SanctionsSnapshot.id.desc())  # type: ignore[union-attr]
+            .order_by(sa_desc(SanctionsSnapshot.id))  # type: ignore[arg-type]
         ).first()
         if snapshot is None:
             log.info("sdn.screen.no_snapshot")

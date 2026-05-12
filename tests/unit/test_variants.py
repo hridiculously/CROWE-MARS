@@ -17,6 +17,7 @@ from mars.variants.transliterate import (
 
 try:
     import icu as _icu  # noqa: F401
+
     HAS_ICU = True
 except ImportError:
     HAS_ICU = False

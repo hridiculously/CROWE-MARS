@@ -45,7 +45,7 @@ def test_unicode_payload_round_trips(session) -> None:
 
 
 def test_tampered_payload_breaks_chain(session) -> None:
-    e1 = audit_service.append_entry(session, actor_user_id=None, action="screen", payload={"a": 1})
+    audit_service.append_entry(session, actor_user_id=None, action="screen", payload={"a": 1})
     e2 = audit_service.append_entry(
         session, actor_user_id=None, action="verdict_confirm", payload={"r": 5}
     )
@@ -87,9 +87,7 @@ def test_tampered_link_breaks_chain(session) -> None:
 def test_verify_chain_with_from_id(session) -> None:
     audit_service.append_entry(session, actor_user_id=None, action="screen", payload={"n": 1})
     audit_service.append_entry(session, actor_user_id=None, action="screen", payload={"n": 2})
-    e3 = audit_service.append_entry(
-        session, actor_user_id=None, action="screen", payload={"n": 3}
-    )
+    e3 = audit_service.append_entry(session, actor_user_id=None, action="screen", payload={"n": 3})
     audit_service.append_entry(session, actor_user_id=None, action="screen", payload={"n": 4})
     session.commit()
     report = audit_service.verify_chain(session, from_id=e3.id)
@@ -98,9 +96,8 @@ def test_verify_chain_with_from_id(session) -> None:
 
 
 def test_export_json_includes_audit_log(session) -> None:
-    from mars.cases.models import CaseSession, Subject
-
     from mars.auth.service import create_user
+    from mars.cases.models import CaseSession, Subject
 
     user = create_user(session, username="t1", password="password123")
     subject = Subject(name="Test Subject", submitted_by=user.id)  # type: ignore[arg-type]

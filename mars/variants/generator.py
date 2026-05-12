@@ -115,7 +115,7 @@ def generate_variants(
     # Cross-script forms — derived from the Latin form.
     seed = latin_icu or name
     for s in ALL_SCRIPTS:
-        if s == primary or s == SCRIPT_LATIN:
+        if s in (primary, SCRIPT_LATIN):
             continue
         rendered = to_script(seed, s)
         if rendered:

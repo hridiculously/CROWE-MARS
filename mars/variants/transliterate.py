@@ -15,9 +15,9 @@ import unicodedata
 from functools import lru_cache
 
 try:
-    import icu  # type: ignore[import-not-found]
+    import icu
 except ImportError:  # pragma: no cover
-    icu = None  # noqa: N816 — sentinel for env without PyICU
+    icu = None  # sentinel for environments without PyICU
 
 
 SCRIPT_CYRILLIC = "Cyrl"
@@ -41,7 +41,7 @@ _BGN_PCGN_RU: dict[str, str] = {
 
 
 @lru_cache(maxsize=8)
-def _icu_transliterator(rule: str) -> "icu.Transliterator | None":
+def _icu_transliterator(rule: str) -> icu.Transliterator | None:
     if icu is None:  # pragma: no cover
         return None
     return icu.Transliterator.createInstance(rule)
@@ -49,7 +49,7 @@ def _icu_transliterator(rule: str) -> "icu.Transliterator | None":
 
 def detect_primary_script(text: str) -> str:
     """Return the dominant script code (Latn/Cyrl/Arab/Deva/Hani) by codepoint count."""
-    counts: dict[str, int] = {s: 0 for s in ALL_SCRIPTS}
+    counts: dict[str, int] = dict.fromkeys(ALL_SCRIPTS, 0)
     for ch in text:
         if ch.isspace() or not ch.isalpha():
             continue

@@ -90,8 +90,7 @@ def _best_name_signal(
             if sim > best_sim:
                 best_sim = sim
                 matched = cand_name
-            if phon > best_phon:
-                best_phon = phon
+            best_phon = max(best_phon, phon)
     return best_sim, best_phon, matched
 
 

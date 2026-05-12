@@ -51,7 +51,7 @@ class BucketSettings(BaseModel):
     low_min: Annotated[float, Field(ge=0.0, le=1.0)] = 0.30
 
     @model_validator(mode="after")
-    def _ordered(self) -> "BucketSettings":
+    def _ordered(self) -> BucketSettings:
         if not (self.low_min <= self.medium_min <= self.high_min):
             raise ValueError(
                 "buckets must be ordered: low_min <= medium_min <= high_min, "
@@ -69,7 +69,7 @@ class WeightSettings(BaseModel):
     recency: Annotated[float, Field(ge=0.0, le=1.0)] = 0.05
 
     @model_validator(mode="after")
-    def _sum_to_one(self) -> "WeightSettings":
+    def _sum_to_one(self) -> WeightSettings:
         total = (
             self.name_similarity
             + self.phonetic
@@ -89,9 +89,7 @@ class SanctionsSettings(BaseModel):
     #   https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/ADVANCED_XML
     # and schema Version="3". The historical www.treasury.gov URL 302-redirects here.
     # If Treasury moves it again, override via env: MARS_SANCTIONS__OFAC_SDN_URL=...
-    ofac_sdn_url: str = (
-        "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN_ADVANCED.XML"
-    )
+    ofac_sdn_url: str = "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN_ADVANCED.XML"
     refresh_cron: Annotated[str, StringConstraints(min_length=1)] = "0 6 * * *"
     delta_alert_threshold: Annotated[int, Field(ge=0)] = 50
     http_timeout_seconds: Annotated[int, Field(gt=0)] = 180  # 124 MB needs longer than 60s
@@ -164,6 +162,18 @@ class ScoringSettings(BaseModel):
 _LANG_LITERAL = Literal["en", "es", "ru", "ar", "hi", "zh"]
 
 
+def _default_rss_feeds() -> dict[_LANG_LITERAL, list[FeedConfig]]:
+    out: dict[_LANG_LITERAL, list[FeedConfig]] = {
+        "en": [],
+        "es": [],
+        "ru": [],
+        "ar": [],
+        "hi": [],
+        "zh": [],
+    }
+    return out
+
+
 class Settings(BaseSettings):
     """Top-level configuration, loaded from `config.yaml` + env."""
 
@@ -179,9 +189,7 @@ class Settings(BaseSettings):
     languages: list[_LANG_LITERAL] = ["en", "es", "ru", "ar", "hi", "zh"]
     sanctions: SanctionsSettings = SanctionsSettings()
     news: NewsSettings = NewsSettings()
-    rss_feeds: dict[_LANG_LITERAL, list[FeedConfig]] = Field(
-        default_factory=lambda: {k: [] for k in ("en", "es", "ru", "ar", "hi", "zh")}
-    )
+    rss_feeds: dict[_LANG_LITERAL, list[FeedConfig]] = Field(default_factory=_default_rss_feeds)
     storage: StorageSettings = StorageSettings()
     audit: AuditSettings = AuditSettings()
     ui: UISettings = UISettings()
@@ -190,11 +198,9 @@ class Settings(BaseSettings):
     scoring: ScoringSettings = ScoringSettings()
 
     @model_validator(mode="after")
-    def _llm_auto_fallback(self) -> "Settings":
+    def _llm_auto_fallback(self) -> Settings:
         """If a cloud backend is selected but its API key is missing, fall back to local."""
-        if self.llm.backend == "openai" and not _has_key(
-            self.llm.openai_api_key, "OPENAI_API_KEY"
-        ):
+        if self.llm.backend == "openai" and not _has_key(self.llm.openai_api_key, "OPENAI_API_KEY"):
             log.info(
                 "llm.backend=openai but OPENAI_API_KEY is not set — falling back to local mode"
             )
@@ -227,7 +233,9 @@ def load_settings(path: str | os.PathLike[str] | None = None) -> Settings:
 
     Env vars override file values (`MARS_BUCKETS__HIGH_MIN=0.9`, etc.).
     """
-    resolved = Path(path or os.getenv("MARS_CONFIG", str(DEFAULT_CONFIG_PATH)))
+    resolved = (
+        Path(path) if path is not None else Path(os.getenv("MARS_CONFIG") or DEFAULT_CONFIG_PATH)
+    )
     raw: dict[str, Any] = {}
     if resolved.is_file():
         with resolved.open("rb") as f:

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import sys
 from datetime import date as date_type
+from typing import Any
 
 import typer
 from rich.console import Console
@@ -39,7 +40,7 @@ def run(
     """Screen a subject against the OFAC SDN list (Phase 1) + adverse media (Phase 2)."""
     parsed_dob = date_type.fromisoformat(dob) if dob else None
 
-    snapshot: list[dict] = []
+    snapshot: list[dict[str, Any]] = []
     with Session(get_engine(), expire_on_commit=False) as s:
         user = auth_service.get_user(s, as_user)
         if user is None:
@@ -53,25 +54,25 @@ def run(
             country=country,
             company_no=company_no,
             aliases_json=json.dumps(alias) if alias else None,
-            submitted_by=user_id,  # type: ignore[arg-type]
+            submitted_by=user_id,
         )
         s.add(subject)
         s.flush()
-        case = CaseSession(subject_id=subject.id)  # type: ignore[arg-type]
+        case = CaseSession(subject_id=subject.id)
         s.add(case)
         s.flush()
 
-        results = screen_subject(s, subject=subject, case_id=case.id)  # type: ignore[arg-type]
+        results = screen_subject(s, subject=subject, case_id=case.id)
 
-        # Snapshot before commit — these become detached afterwards.
-        for r in results:
+        # Snapshot before commit — Result rows become detached afterwards.
+        for result_row in results:
             snapshot.append(
                 {
-                    "rank": r.rank,
-                    "bucket": r.bucket,
-                    "confidence": r.confidence,
-                    "why_matched": r.why_matched,
-                    "signals": json.loads(r.signals_json),
+                    "rank": result_row.rank,
+                    "bucket": result_row.bucket,
+                    "confidence": result_row.confidence,
+                    "why_matched": result_row.why_matched,
+                    "signals": json.loads(result_row.signals_json),
                 }
             )
 
@@ -90,7 +91,7 @@ def run(
                 },
                 "result_count": len(snapshot),
                 "buckets": {
-                    bucket: sum(1 for r in snapshot if r["bucket"] == bucket)
+                    bucket: sum(1 for row in snapshot if row["bucket"] == bucket)
                     for bucket in ("high", "medium", "low")
                 },
             },
@@ -111,12 +112,12 @@ def run(
     table.add_column("Bucket")
     table.add_column("Conf")
     table.add_column("Why matched")
-    for r in snapshot:
-        bucket_color = {"high": "red", "medium": "yellow", "low": "blue"}.get(r["bucket"], "")
+    for row in snapshot:
+        bucket_color = {"high": "red", "medium": "yellow", "low": "blue"}.get(row["bucket"], "")
         table.add_row(
-            str(r["rank"]),
-            f"[{bucket_color}]{r['bucket']}[/]" if bucket_color else r["bucket"],
-            f"{r['confidence']:.2f}",
-            r["why_matched"],
+            str(row["rank"]),
+            f"[{bucket_color}]{row['bucket']}[/]" if bucket_color else row["bucket"],
+            f"{row['confidence']:.2f}",
+            row["why_matched"],
         )
     console.print(table)

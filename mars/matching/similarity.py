@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import jellyfish
-from rapidfuzz import fuzz
 
 from mars.matching.normalise import normalise_name, tokens
 

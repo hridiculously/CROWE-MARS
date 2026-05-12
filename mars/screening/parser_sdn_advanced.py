@@ -22,7 +22,6 @@ the raw XML on every entry so a future schema bump doesn't silently lose data.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
 from xml.etree import ElementTree as ET
 
 from mars.logging import get_logger
@@ -90,7 +89,7 @@ def parse(xml_bytes: bytes) -> ParsedSDN:
     log.warning("sdn.parse.unknown_root", root_tag=root.tag)
     try:
         return _parse_advanced(root)
-    except Exception:  # noqa: BLE001
+    except Exception:
         return _parse_legacy(root)
 
 
@@ -120,7 +119,7 @@ def _parse_legacy(root: ET.Element) -> ParsedSDN:
     for sdn in _iter_children(root, "sdnEntry"):
         try:
             entries.append(_parse_legacy_entry(sdn))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             uid = _findtext_any(sdn, "uid") or "<unknown>"
             log.warning("sdn.parse_entry_failed", uid=uid, error=str(exc))
     return ParsedSDN(publish_date=publish, record_count=count, entries=entries)
@@ -254,7 +253,7 @@ def _parse_advanced(root: ET.Element) -> ParsedSDN:
                 entry = _parse_advanced_distinct_party(dp, refs)
                 if entry is not None:
                     entries.append(entry)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 ref = dp.attrib.get("FixedRef", "<unknown>")
                 log.warning("sdn.parse_distinct_party_failed", ref=ref, error=str(exc))
 
@@ -346,9 +345,7 @@ _FEATURE_BIRTHDATE_IDS = {"8"}
 _FEATURE_NATIONALITY_IDS = {"10", "11", "365"}  # Nationality / Citizenship / Nationality-of-reg
 
 
-def _parse_advanced_distinct_party(
-    dp: ET.Element, refs: _ReferenceSets
-) -> ParsedEntry | None:
+def _parse_advanced_distinct_party(dp: ET.Element, refs: _ReferenceSets) -> ParsedEntry | None:
     fixed_ref = dp.attrib.get("FixedRef") or ""
 
     aliases: list[ParsedAlias] = []
@@ -509,9 +506,7 @@ def _parse_dob_freeform(raw: str) -> ParsedDOB:
     """Best-effort parser for legacy DOB strings: ``circa 1956``, ``15 Apr 1956``, ``1956``."""
     raw = raw.strip()
     approx = "circa" in raw.lower() or "approximately" in raw.lower() or raw.endswith("?")
-    cleaned = (
-        raw.lower().replace("circa", "").replace("approximately", "").replace("?", "").strip()
-    )
+    cleaned = raw.lower().replace("circa", "").replace("approximately", "").replace("?", "").strip()
     parts = cleaned.split()
     year = month = day = None
     month_map = {
@@ -533,6 +528,4 @@ def _parse_dob_freeform(raw: str) -> ParsedDOB:
         if p.isdigit() and 1 <= len(p) <= 2:
             day = int(p)
             break
-    return ParsedDOB(
-        year=year, month=month, day=day, approx_from=approx, approx_to=approx, raw=raw
-    )
+    return ParsedDOB(year=year, month=month, day=day, approx_from=approx, approx_to=approx, raw=raw)

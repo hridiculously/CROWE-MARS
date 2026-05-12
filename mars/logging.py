@@ -22,15 +22,22 @@ def configure_logging(level: str | int | None = None, *, json: bool | None = Non
     `level`: log level name or int; falls back to env `MARS_LOG_LEVEL` then INFO.
     `json`:  emit JSON lines if True; falls back to env `MARS_LOG_JSON` (truthy) then False.
     """
-    resolved_level = level or os.getenv("MARS_LOG_LEVEL", "INFO")
-    if isinstance(resolved_level, str):
-        resolved_level = getattr(logging, resolved_level.upper(), logging.INFO)
+    resolved_level_raw: str | int = level or os.getenv("MARS_LOG_LEVEL", "INFO") or logging.INFO
+    if isinstance(resolved_level_raw, str):
+        resolved_level: int = getattr(logging, resolved_level_raw.upper(), logging.INFO)
+    else:
+        resolved_level = resolved_level_raw
 
-    use_json = json if json is not None else os.getenv("MARS_LOG_JSON", "").lower() in {
-        "1",
-        "true",
-        "yes",
-    }
+    use_json = (
+        json
+        if json is not None
+        else os.getenv("MARS_LOG_JSON", "").lower()
+        in {
+            "1",
+            "true",
+            "yes",
+        }
+    )
 
     timestamper = structlog.processors.TimeStamper(fmt="iso", utc=True)
     shared: list[Processor] = [
@@ -63,4 +70,5 @@ def configure_logging(level: str | int | None = None, *, json: bool | None = Non
 
 def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:
     """Bound logger; safe to call before `configure_logging`."""
-    return structlog.get_logger(name)
+    logger: structlog.stdlib.BoundLogger = structlog.get_logger(name)
+    return logger

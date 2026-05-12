@@ -21,7 +21,9 @@ def _entry(**overrides) -> dict:
         "program_codes": [],
         "nationalities": ["Russia"],
         "dobs": [{"year": 1956, "month": 4, "day": 15}],
-        "aliases": [{"name": "Vanya Testov", "type": "aka", "primary": False, "low_quality": False}],
+        "aliases": [
+            {"name": "Vanya Testov", "type": "aka", "primary": False, "low_quality": False}
+        ],
         "ids": [],
         "addresses": [],
     }

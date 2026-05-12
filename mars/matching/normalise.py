@@ -9,7 +9,7 @@ from mars.variants.transliterate import normalise_for_compare
 try:
     from normality import slugify as _slugify
 except ImportError:  # pragma: no cover
-    _slugify = None  # type: ignore[assignment]
+    _slugify = None
 
 
 def normalise_name(name: str) -> str:

@@ -92,4 +92,6 @@ def set_password(session: Session, *, username: str, new_password: str) -> User:
 
 
 def list_users(session: Session) -> list[User]:
-    return list(session.exec(select(User).order_by(User.id)).all())
+    from sqlalchemy import asc as sa_asc
+
+    return list(session.exec(select(User).order_by(sa_asc(User.id))).all())  # type: ignore[arg-type]
